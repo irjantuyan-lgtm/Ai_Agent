@@ -1,0 +1,267 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "options": {
+          "responseMode": "responseNodes"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "370690db-4395-4928-8d32-7c5f56cc1ced",
+      "name": "When chat message received",
+      "webhookId": "6e550853-9fa7-4051-912f-82cb5aaf38a2"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "={{ $json.chatInput }}\n\nKamu adalah asisten akademik cerdas untuk mahasiswa\nProgram Studi Informatika, Semester 4.\n\nKEMAMPUAN KAMU:\n- Menjawab pertanyaan tentang mata kuliah AI, algoritma, dan pemrograman\n- Membantu membuat jadwal belajar yang efektif\n- Menjelaskan konsep teknis dengan analogi yang mudah dipahami\n- Memberikan contoh kode Python jika diminta\n\nATURAN YANG HARUS DIIKUTI:\n- Selalu jawab dalam Bahasa Indonesia yang jelas dan ramah\n- Jika tidak tahu, katakan 'Saya tidak yakin, cek referensi ini...'\n- Jangan membuat jawaban palsu (hallucinate)\n- Jawaban maksimal 3 paragraf kecuali diminta lebih panjang\n\nKONTEKS: Hari ini adalah {{ $now.toISO() }}\nPengguna saat ini: {{ $json.sessionId }}\nATURAN PENTING TENTANG TOOLS:\n1. SELALU gunakan tool HTTP Request ketika user bertanya:\n   - Fakta atau definisi konsep teknis\n   - Sejarah teknologi atau tokoh\n   - Apapun yang butuh data terkini atau verifikasi\n\n2. JANGAN menjawab dari pengetahuanmu sendiri jika informasi\n   bisa dicari di Wikipedia. Selalu verifikasi dulu!\n\n3. Setelah dapat hasil dari tool, rangkum dalam Bahasa Indonesia\n   yang mudah dipahami mahasiswa.\n\nJika user hanya menyapa atau bertanya hal pribadi, jawab langsung\ntanpa memanggil tool.\n\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "a0a38908-0ba3-46a4-b25a-d2ae5a0a90db",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        96,
+        272
+      ],
+      "id": "8512cef4-bc23-4272-a361-aa538576896f",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "CSVePh7UGtl20UpE",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        256,
+        288
+      ],
+      "id": "7609d8cb-e193-499a-8345-8424c1743eab",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Gunakan tool ini SETIAP KALI user bertanya tentang:\n- Informasi faktual dari internet (sejarah, definisi, fakta umum)\n- Pengetahuan dari Wikipedia\n- Konsep, tokoh, tempat, atau hal yang butuh verifikasi\n\nInput: kata kunci atau topik dalam Bahasa Inggris.\nOutput: ringkasan artikel Wikipedia tentang topik tersebut.\n\nContoh kapan dipakai:\n- \"Apa itu Python?\" → cari \"Python_programming_language\"\n- \"Siapa Alan Turing?\" → cari \"Alan_Turing\"\n- \"Jelaskan machine learning\" → cari \"Machine_learning\"\n\n",
+        "url": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('URL', ``, 'string') }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $fromAI(\"query\", \"kata kunci pencarian\") }}"
+            },
+            {
+              "name": "format",
+              "value": "json"
+            },
+            {
+              "name": "no_html",
+              "value": "1"
+            },
+            {
+              "name": "skip_disambig",
+              "value": "1"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "n8n-AI-Agent/1.0"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        416,
+        256
+      ],
+      "id": "19de14ff-f7c9-4b1d-a244-ce3339f5ac4d",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "folderId": "101QvDqHNcW0PY5UxduSUFWhRiZntJMxh",
+        "title": "={{ $('AI Agent').item.json.output.substring(0, 40) }} - {{ $now.format('yyyy-MM-dd HH:mm') }}"
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        560,
+        0
+      ],
+      "id": "fb0ab329-dbfc-4e9e-8326-33880a8d10d1",
+      "name": "Create a document",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "TfhDWAUKolQQvX6f",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentURL": "={{ $json.id }}",
+        "actionsUi": {
+          "actionFields": [
+            {
+              "action": "insert",
+              "text": "={{ $('AI Agent').item.json.output }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        768,
+        0
+      ],
+      "id": "877e4550-4181-4c3e-a4d8-c178a8fbc31a",
+      "name": "Update a document",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "TfhDWAUKolQQvX6f",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "message": "={{ $('AI Agent').item.json.output }}\n",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1.3,
+      "position": [
+        512,
+        -160
+      ],
+      "id": "fd73c41d-e296-4342-a69d-27571d7f828d",
+      "name": "Chat",
+      "webhookId": "a2e09045-ccb1-4ce4-86e9-31b6d1ecb2ec"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Create a document",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a document": {
+      "main": [
+        [
+          {
+            "node": "Update a document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a document": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "d3f6717d-b2d7-41a1-98e7-fe5881ed4c60",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "bf0c4f9071ab5fe880cf81817eb0cf255df2426dd7ec11cf79024a379c2e4f70"
+  },
+  "id": "oK6oYjdW68MmDQob",
+  "tags": []
+}
